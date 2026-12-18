@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LI-COR 儀器狀態碼查詢器 (Status Codes)</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0e1012;
+      --surface-2: #15181c;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #272b30;
+      --accent: #d1d5db;
+      --green-bg: #0b1912;
+      --green-border: #2e8b57;
+      --green-text: #86efac;
+      --yellow-bg: #1a1508;
+      --yellow-border: #b4821c;
+      --yellow-text: #fde047;
+      --red-bg: #1c0c0c;
+      --red-border: #b93838;
+      --red-text: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid #6b7280;
+      padding: 20px 24px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #f9fafb;
+      letter-spacing: 0.02em;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #f3f4f6;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .input-wrap {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #000000;
+      color: #f9fafb;
+      border: 1px solid #3f444c;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: #9ca3af;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid #3f444c;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: #e5e7eb;
+    }
+
+    .btn-secondary:hover {
+      background: #22262c;
+    }
+
+    .quick-examples {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .chip {
+      background: #000000;
+      border: 1px solid #333840;
+      color: #d1d5db;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      background: var(--surface-2);
+      border-color: #6b7280;
+      color: #ffffff;
+    }
+
+    .error-msg {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 4px;
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: var(--red-text);
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .summary-banner {
+      padding: 14px 16px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .summary-green {
+      background: var(--green-bg);
+      border-color: #1e3a2a;
+      border-left-color: var(--green-border);
+      color: var(--green-text);
+    }
+
+    .summary-yellow {
+      background: var(--yellow-bg);
+      border-color: #3d3012;
+      border-left-color: var(--yellow-border);
+      color: var(--yellow-text);
+    }
+
+    .summary-red {
+      background: var(--red-bg);
+      border-color: #451a1a;
+      border-left-color: var(--red-border);
+      color: var(--red-text);
+    }
+
+    .summary-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .formula-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #000000;
+      border: 1px solid #333840;
+      color: #e5e7eb;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .code-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .code-item {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+    }
+
+    .code-item.level-green {
+      border-left: 4px solid var(--green-border);
+    }
+
+    .code-item.level-yellow {
+      border-left: 4px solid var(--yellow-border);
+    }
+
+    .code-item.level-red {
+      border-left: 4px solid var(--red-border);
+    }
+
+    .code-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge-green {
+      background: var(--green-bg);
+      border-color: #22543d;
+      color: var(--green-text);
+    }
+
+    .badge-yellow {
+      background: var(--yellow-bg);
+      border-color: #5c4412;
+      color: var(--yellow-text);
+    }
+
+    .badge-red {
+      background: var(--red-bg);
+      border-color: #632222;
+      color: var(--red-text);
+    }
+
+    .code-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #f9fafb;
+    }
+
+    .code-zh {
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: #f3f4f6;
+    }
+
+    .code-en {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .code-note {
+      font-size: 0.9rem;
+      color: #d1d5db;
+      background: #0a0b0d;
+      border: 1px solid #22262c;
+      border-radius: 4px;
+      padding: 8px 12px;
+    }
+
+    .general-notes {
+      background: #0a0b0d;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px 18px;
+      margin-top: 14px;
+    }
+
+    .general-notes h3 {
+      margin: 0 0 8px;
+      font-size: 0.95rem;
+      color: #f3f4f6;
+    }
+
+    .general-notes ul {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 0.9rem;
+      color: #d1d5db;
+    }
+
+    .general-notes li + li {
+      margin-top: 4px;
+    }
+
+    .bit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px;
+    }
+
+    .bit-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.86rem;
+      background: #000000;
+      color: #d1d5db;
+    }
+
+    .bit-toggle:hover {
+      border-color: #4b5563;
+    }
+
+    .bit-toggle.active {
+      background: #1c2026;
+      border-color: #9ca3af;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: #181b20;
+      color: #f3f4f6;
+      font-weight: 600;
+      border-top: 1px solid var(--border);
+    }
+
+    tr:nth-child(even) td {
+      background: #0a0b0d;
+    }
+
+    tr.highlight-row td {
+      background: #1c2026 !important;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 12px 10px 32px;
+      }
+      .card {
+        padding: 14px;
+      }
+      th, td {
+        padding: 8px;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>LI-COR 儀器狀態碼查詢器 (Status Codes)</h1>
+      <p>狀態碼採累加規則：同時發生多個狀態時，顯示數值為各狀態碼的總和（支援 0 ～ 511）。輸入數字即可即時解析對應故障代號與注意事項。</p>
+    </header>
+
+    <section class="card">
+      <h2>輸入狀態碼</h2>
+      <div class="input-row">
+        <div class="input-wrap">
+          <input
+            id="codeInput"
+            type="number"
+            min="0"
+            max="511"
+            step="1"
+            placeholder="請輸入狀態碼數字 (0 ~ 511)，例如：23"
+            value="0"
+          />
+        </div>
+        <button class="btn btn-secondary" id="clearBtn" type="button">重設為 0</button>
+      </div>
+
+      <div class="quick-examples">
+        <span>快速範例：</span>
+        <button class="chip" type="button" data-val="0">0 (正常)</button>
+        <button class="chip" type="button" data-val="23">23 (手冊範例)</button>
+        <button class="chip" type="button" data-val="96">96 (32+64)</button>
+        <button class="chip" type="button" data-val="128">128 (進氣口堵塞)</button>
+        <button class="chip" type="button" data-val="256">256 (儀器未就緒)</button>
+        <button class="chip" type="button" data-val="511">511 (全部異常)</button>
+      </div>
+
+      <div id="errorMsg" class="error-msg"></div>
+    </section>
+
+    <section class="card" id="resultCard">
+      <h2>解析結果與注意事項</h2>
+      <div id="summaryBanner" class="summary-banner summary-green"></div>
+      <div id="codeList" class="code-list"></div>
+
+      <div class="general-notes">
+        <h3>一般處理原則與注意事項</h3>
+        <ul>
+          <li><strong>暖機與非正常狀態：</strong>儀器在暖機期間或處於非正常運作狀態時，皆會顯示非零的狀態碼。</li>
+          <li><strong>自動排除與重啟：</strong>大多數狀態碼會由儀器自行排除；偶爾可能需要<strong>重新啟動儀器</strong>來解除狀態碼。</li>
+          <li><strong>聯繫技術支援：</strong>若狀態碼持續<strong>數小時</strong>仍未消失，或重啟後依然存在，請聯繫技術支援（LI-COR 或您的業務代表）。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>位元組合反推（勾選狀態自動加總）</h2>
+      <div id="bitGrid" class="bit-grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>完整狀態碼對照表 (Table 2-2)</h2>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 72px;">狀態碼</th>
+              <th style="width: 96px;">軟體燈號</th>
+              <th>中文說明與注意事項</th>
+            </tr>
+          </thead>
+          <tbody id="refTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STATUS_DEFINITIONS = [
+      {
+        code: 1,
+        level: "yellow",
+        levelLabel: "黃燈警示",
+        displayIcon: "⚠️",
+        zhTitle: "起始頻率調整中",
+        enTitle: "Start frequency adjustment; Measurements may be noisy.",
+        note: "測量數據可能帶有雜訊。通常在暖機或頻率校正期間出現，儀器多會自動恢復；若長時間未恢復可嘗試重啟。"
+      },
+      {
+        code: 2,
+        level: "yellow",
+        levelLabel: "黃燈警示",
+        displayIcon: "⚠️",
+        zhTitle: "雷射溫度調整中",
+        enTitle: "Laser temperature adjustment; Measurements may be noisy.",
+        note: "測量數據可能帶有雜訊。請等待雷射溫度穩定；若持續數小時未解除，請重啟儀器或聯繫技術支援。"
+      },
+      {
+        code: 4,
+        level: "yellow",
+        levelLabel: "黃燈警示",
+        displayIcon: "⚠️",
+        zhTitle: "掃描不完整導致共振腔模態遺失",
+        enTitle: "Incomplete scan resulted in missing cavity modes; Measurements may be noisy.",
+        note: "測量數據可能帶有雜訊。儀器通常會自行修正；若持續發生，請重啟儀器或聯繫技術支援。"
+      },
+      {
+        code: 8,
+        level: "yellow",
+        levelLabel: "黃燈警示",
+        displayIcon: "⚠️",
+        zhTitle: "啟動模式已完成",
+        enTitle: "Start-up mode finished; Measurements may be noisy.",
+        note: "儀器剛完成啟動流程，此期間的測量數據可能帶有雜訊，請稍候待其進入正常狀態 (狀態碼 0)。"
+      },
+      {
+        code: 16,
+        level: "yellow",
+        levelLabel: "黃燈警示",
+        displayIcon: "⚠️",
+        zhTitle: "啟動模式初始化中",
+        enTitle: "Start-up mode initializing; Measurements may be noisy.",
+        note: "儀器正在進行啟動初始化，測量數據可能帶有雜訊，請等待初始化完成。"
+      },
+      {
+        code: 32,
+        level: "red",
+        levelLabel: "紅燈異常",
+        displayIcon: "⚠️",
+        zhTitle: "光譜擬合殘差 RMS 過高",
+        enTitle: "Spectral fit residual RMS too high; Measurements are invalid.",
+        note: "【測量結果無效】請勿採信此時段的測量數據。若非暖機期間且長時間未自動恢復，請嘗試重啟儀器或聯繫技術支援。"
+      },
+      {
+        code: 64,
+        level: "red",
+        levelLabel: "紅燈異常",
+        displayIcon: "⚠️",
+        zhTitle: "壓力或溫度未受控（異常）",
+        enTitle: "Unregulated pressures or temperatures; Measurements are invalid.",
+        note: "【測量結果無效】儀器內部壓力或溫度尚未穩定受控。請等待暖機穩定；若持續數小時或重啟後仍存在，請聯繫技術支援。"
+      },
+      {
+        code: 128,
+        level: "red",
+        levelLabel: "紅燈異常",
+        displayIcon: "⚠️",
+        zhTitle: "進氣口堵塞（幫浦已關閉並進入休眠模式）",
+        enTitle: "Inlet clogged. Triggered when the inlet is obstructed for 3 or more seconds. When triggered, the instrument turns off the pump and enters sleep mode. Clear the obstructions and restart the instrument.",
+        note: "當進氣口阻塞達 3 秒以上時觸發，儀器會自動關閉幫浦並進入休眠模式。請先清除進氣口阻塞物，再重新啟動儀器。"
+      },
+      {
+        code: 256,
+        level: "red",
+        levelLabel: "紅燈異常",
+        displayIcon: "⚠️",
+        zhTitle: "儀器尚未就緒",
+        enTitle: "Instrument not ready; Measurements are invalid.",
+        note: "【測量結果無效】儀器尚未準備好進行測量。若非處於暖機階段且長時間未恢復，請重啟儀器或聯繫技術支援。"
+      }
+    ];
+
+    const SPECIAL_ALERTS = [
+      {
+        codeText: "無數字代碼",
+        level: "red",
+        levelLabel: "紅燈異常",
+        zhTitle: "SVC Required（需要維修服務）",
+        enTitle: "SVC Required. This message may be issued during warmup. If not resolved after 60 to 90 minutes of operation, contact LI-COR or your sales representative.",
+        note: "暖機期間可能會短暫出現此訊息。若儀器運作 60 至 90 分鐘後仍未消除，請聯繫 LI-COR 或您的業務代表。"
+      },
+      {
+        codeText: "無數字代碼",
+        level: "red",
+        levelLabel: "紅燈異常",
+        zhTitle: "SD card error（SD 卡錯誤）",
+        enTitle: "SD card error. This message may be issued briefly during warmup or during a firmware update. If it persists, contact LI-COR or a sales representative.",
+        note: "暖機期間或韌體更新過程中可能會短暫出現此訊息。若錯誤持續存在，請聯繫 LI-COR 或您的業務代表。"
+      }
+    ];
+
+    const codeInput = document.getElementById("codeInput");
+    const clearBtn = document.getElementById("clearBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const summaryBanner = document.getElementById("summaryBanner");
+    const codeList = document.getElementById("codeList");
+    const bitGrid = document.getElementById("bitGrid");
+    const refTableBody = document.getElementById("refTableBody");
+
+    function renderBitGrid() {
+      bitGrid.innerHTML = STATUS_DEFINITIONS.map(item => `
+        <label class="bit-toggle" data-code="${item.code}">
+          <input type="checkbox" class="bit-checkbox" value="${item.code}" />
+          <span><strong>${item.code}</strong> - ${item.zhTitle}</span>
+        </label>
+      `).join("");
+
+      bitGrid.querySelectorAll(".bit-checkbox").forEach(cb => {
+        cb.addEventListener("change", () => {
+          let sum = 0;
+          bitGrid.querySelectorAll(".bit-checkbox:checked").forEach(checked => {
+            sum += Number(checked.value);
+          });
+          codeInput.value = sum;
+          decodeAndRender(sum);
+        });
+      });
+    }
+
+    function renderReferenceTable(activeCodes = new Set()) {
+      const normalRow = `
+        <tr class="${activeCodes.size === 0 ? "highlight-row" : ""}">
+          <td><strong>0</strong></td>
+          <td><span class="badge badge-green">🟢 綠燈</span></td>
+          <td>
+            <strong>正常運作（測量中）</strong><br />
+            <span class="muted">Normal operation (measuring).</span>
+          </td>
+        </tr>
+      `;
+
+      const bitRows = STATUS_DEFINITIONS.map(item => `
+        <tr class="${activeCodes.has(item.code) ? "highlight-row" : ""}">
+          <td><strong>${item.code}</strong></td>
+          <td><span class="badge badge-${item.level}">${item.level === "yellow" ? "🟡 黃燈" : "🔴 紅燈"}</span></td>
+          <td>
+            <strong>${item.zhTitle}</strong><br />
+            <span class="muted">${item.enTitle}</span><br />
+            <span style="font-size:0.86rem;color:#d1d5db;">注意事項：${item.note}</span>
+          </td>
+        </tr>
+      `).join("");
+
+      const specialRows = SPECIAL_ALERTS.map(item => `
+        <tr>
+          <td><span class="muted">${item.codeText}</span></td>
+          <td><span class="badge badge-red">🔴 紅燈</span></td>
+          <td>
+            <strong>${item.zhTitle}</strong><br />
+            <span class="muted">${item.enTitle}</span><br />
+            <span style="font-size:0.86rem;color:#d1d5db;">注意事項：${item.note}</span>
+          </td>
+        </tr>
+      `).join("");
+
+      refTableBody.innerHTML = normalRow + bitRows + specialRows;
+    }
+
+    function syncBitCheckboxes(value) {
+      bitGrid.querySelectorAll(".bit-checkbox").forEach(cb => {
+        const bit = Number(cb.value);
+        const isActive = (value & bit) !== 0;
+        cb.checked = isActive;
+        cb.closest(".bit-toggle").classList.toggle("active", isActive);
+      });
+    }
+
+    function showError(msg) {
+      errorMsg.textContent = msg;
+      errorMsg.style.display = "block";
+    }
+
+    function hideError() {
+      errorMsg.style.display = "none";
+    }
+
+    function decodeAndRender(rawValue) {
+      const str = String(rawValue).trim();
+      if (str === "") {
+        showError("請輸入 0 到 511 之間的整數。");
+        return;
+      }
+
+      const num = Number(str);
+      if (!Number.isInteger(num) || num < 0 || num > 511) {
+        showError("無效的狀態碼！請輸入 0 到 511 之間的整數（最大組合為 1+2+4+8+16+32+64+128+256 = 511）。");
+        return;
+      }
+
+      hideError();
+      syncBitCheckboxes(num);
+
+      if (num === 0) {
+        summaryBanner.className = "summary-banner summary-green";
+        summaryBanner.innerHTML = `
+          <div>
+            <div class="summary-title">🟢 狀態正常：正常運作（測量中）</div>
+            <div style="font-size:0.9rem;margin-top:2px;">目前無任何警告或故障代號，可正常進行測量。</div>
+          </div>
+          <div class="formula-badge">狀態碼 = 0</div>
+        `;
+        codeList.innerHTML = `
+          <div class="code-item level-green">
+            <div class="code-header">
+              <span class="badge badge-green">✓ 綠燈正常</span>
+              <span class="code-num">代碼 0</span>
+              <span class="code-zh">正常運作（測量中）</span>
+            </div>
+            <div class="code-en">Normal operation (measuring).</div>
+            <div class="code-note"><strong>注意事項：</strong>儀器運作正常，測量數據有效。</div>
+          </div>
+        `;
+        renderReferenceTable(new Set());
+        return;
+      }
+
+      const activeItems = STATUS_DEFINITIONS.filter(item => (num & item.code) !== 0);
+      const activeSet = new Set(activeItems.map(i => i.code));
+      const hasRed = activeItems.some(i => i.level === "red");
+      const formula = activeItems.map(i => i.code).reverse().join(" + ");
+
+      if (hasRed) {
+        summaryBanner.className = "summary-banner summary-red";
+        summaryBanner.innerHTML = `
+          <div>
+            <div class="summary-title">🔴 嚴重異常（共 ${activeItems.length} 項狀態）：測量結果無效或需立即處理</div>
+            <div style="font-size:0.9rem;margin-top:2px;">包含紅燈故障代碼，請勿採信目前測量數據並依下方注意事項排除。</div>
+          </div>
+          <div class="formula-badge">${num} = ${formula}</div>
+        `;
+      } else {
+        summaryBanner.className = "summary-banner summary-yellow";
+        summaryBanner.innerHTML = `
+          <div>
+            <div class="summary-title">🟡 警告狀態（共 ${activeItems.length} 項狀態）：測量結果可能帶有雜訊</div>
+            <div style="font-size:0.9rem;margin-top:2px;">儀器正在調整或啟動中，數據可能不穩定，通常會自動恢復。</div>
+          </div>
+          <div class="formula-badge">${num} = ${formula}</div>
+        `;
+      }
+
+      // 依數值由大到小顯示（符合手冊 23 = 16 + 4 + 2 + 1 的閱讀習慣）
+      codeList.innerHTML = [...activeItems].reverse().map(item => `
+        <div class="code-item level-${item.level}">
+          <div class="code-header">
+            <span class="badge badge-${item.level}">${item.displayIcon} ${item.levelLabel}</span>
+            <span class="code-num">代碼 ${item.code}</span>
+            <span class="code-zh">${item.zhTitle}</span>
+          </div>
+          <div class="code-en">${item.enTitle}</div>
+          <div class="code-note"><strong>注意事項：</strong>${item.note}</div>
+        </div>
+      `).join("");
+
+      renderReferenceTable(activeSet);
+    }
+
+    codeInput.addEventListener("input", () => decodeAndRender(codeInput.value));
+
+    clearBtn.addEventListener("click", () => {
+      codeInput.value = 0;
+      decodeAndRender(0);
+      codeInput.focus();
+    });
+
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        const val = chip.getAttribute("data-val");
+        codeInput.value = val;
+        decodeAndRender(val);
+      });
+    });
+
+    renderBitGrid();
+    decodeAndRender(0);
+  </script>
+</body>
+</html>
